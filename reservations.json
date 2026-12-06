@@ -7,7 +7,7 @@
     "userName": "Faculty 1",
     "userRole": "FACULTY",
     "date": "2026-11-12",
-    "timeSlot": "10:00 - 12:00 PM",
+    "timeSlot": "8.00 - 11:00 AM",
     "purpose": "Course Lab Session 1",
     "addons": [
       "Emergency UPS Power Backup",
@@ -25,7 +25,7 @@
     "userName": "Student 1",
     "userRole": "STUDENT",
     "date": "2026-11-14",
-    "timeSlot": "02:00 - 04:00 PM",
+    "timeSlot": "02:40 - 05:50 PM",
     "purpose": "Student Chapter Meeting 1",
     "addons": [
       "HD Laser Projector"
