@@ -72,13 +72,13 @@
     try {
       const baseAsset = db.getAssets()[0] || { id: "LAB-101", baseRate: 80, name: "Test Lab", location: "SAC-402" };
       let component = new window.BaseReservation(baseAsset, baseAsset.baseRate || 80);
-      component = new window.ProjectorDecorator(component); // +$45
-      component = new window.UPSBackupDecorator(component); // +$25
-      component = new window.LabAssistantDecorator(component); // +$60
+      component = new window.ProjectorDecorator(component); // +BDT 45
+      component = new window.UPSBackupDecorator(component); // +BDT 25
+      component = new window.LabAssistantDecorator(component); // +BDT 60
       const total = component.getCost();
       const expected = (baseAsset.baseRate || 80) + 45 + 25 + 60;
       const passed = total === expected;
-      results.push(emitLog("ASSERT", role, "S3: Decorator Pattern Add-ons", `Base ($${baseAsset.baseRate || 80}) + Projector ($45) + UPS ($25) + Assistant ($60) = $${total}`, passed));
+      results.push(emitLog("ASSERT", role, "S3: Decorator Pattern Add-ons", `Base (BDT ${baseAsset.baseRate || 80}) + Projector (BDT 45) + UPS (BDT 25) + Assistant (BDT 60) = BDT ${total}`, passed));
     } catch (e) {
       results.push(emitLog("ASSERT", role, "S3: Decorator Pattern Add-ons", e.message, false));
     }
@@ -310,7 +310,7 @@
         const hasCost = typeof facultyTestBooking.totalCost === "number" && !isNaN(facultyTestBooking.totalCost);
         const hasUser = Boolean(facultyTestBooking.userName);
         const passed = hasId && hasCost && hasUser;
-        results.push(emitLog("ASSERT", role, "F5: Bursar Voucher Verification", `Generated authentic voucher line items for #${facultyTestBooking.id} (Amount: $${facultyTestBooking.totalCost}).`, passed));
+        results.push(emitLog("ASSERT", role, "F5: Bursar Voucher Verification", `Generated authentic voucher line items for #${facultyTestBooking.id} (Amount: BDT ${facultyTestBooking.totalCost}).`, passed));
         // Clean up
         db.deleteBooking(facultyTestBooking.id);
       } else {
