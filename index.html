@@ -155,7 +155,7 @@
             </svg>
             <div>
               <div class="university-badge">North South University</div>
-              <div class="system-title">Resource Portal <span class="badge-ver">v2.4</span></div>
+              <div class="system-title">Resource Portal</div>
             </div>
           </div>
           <div class="system-subtitle">Dept. of Electrical &amp; Computer Engineering</div>
@@ -1069,19 +1069,19 @@
               <div class="amenity-checklist grid-2col">
                 <label class="amenity-item">
                   <span>HD Laser Projector</span>
-                  <div><input type="checkbox" class="chk-amenity" value="PROJECTOR"> <span style="color:var(--text-muted); font-size:11px;">+$45</span></div>
+                  <div><input type="checkbox" class="chk-amenity" value="PROJECTOR"> <span style="color:var(--text-muted); font-size:11px;">+BDT 45</span></div>
                 </label>
                 <label class="amenity-item">
                   <span>UPS Power Backup</span>
-                  <div><input type="checkbox" class="chk-amenity" value="UPS"> <span style="color:var(--text-muted); font-size:11px;">+$25</span></div>
+                  <div><input type="checkbox" class="chk-amenity" value="UPS"> <span style="color:var(--text-muted); font-size:11px;">+BDT 25</span></div>
                 </label>
                 <label class="amenity-item">
                   <span>Lab Staff Assistant</span>
-                  <div><input type="checkbox" class="chk-amenity" value="STAFF"> <span style="color:var(--text-muted); font-size:11px;">+$60</span></div>
+                  <div><input type="checkbox" class="chk-amenity" value="STAFF"> <span style="color:var(--text-muted); font-size:11px;">+BDT 60</span></div>
                 </label>
                 <label class="amenity-item">
                   <span>Gigabit Network Priority</span>
-                  <div><input type="checkbox" class="chk-amenity" value="NETWORK"> <span style="color:var(--text-muted); font-size:11px;">+$35</span></div>
+                  <div><input type="checkbox" class="chk-amenity" value="NETWORK"> <span style="color:var(--text-muted); font-size:11px;">+BDT 35</span></div>
                 </label>
               </div>
             </div>
@@ -1092,7 +1092,7 @@
                 <div style="font-size:11px; color:var(--text-muted);">Estimated Total Booking Cost</div>
                 <div id="modal-decor-desc" style="font-size:10.5px; color:var(--nsu-navy-800);">Standard Base Booking</div>
               </div>
-              <strong id="modal-computed-cost">$80</strong>
+              <strong id="modal-computed-cost">BDT 80</strong>
             </div>
 
             <div class="booking-dialog-actions">
@@ -1185,11 +1185,12 @@
   <div id="add-asset-modal" class="modal-backdrop" style="display: none;">
     <div class="modal-dialog">
       <div class="modal-dialog-header" style="background:#064e3b;">
-        <h3>Register New Campus Facility / Hardware</h3>
+        <h3 id="add-asset-modal-title">Register New Campus Facility / Hardware</h3>
         <button id="btn-close-add-asset-modal" class="btn-close-modal">&times;</button>
       </div>
 
       <form id="form-add-asset" class="modal-dialog-body">
+        <input type="hidden" id="edit-asset-id" value="">
         <div class="input-field-group">
           <label for="new-asset-name">Facility / Equipment Name</label>
           <input type="text" id="new-asset-name" placeholder="e.g. Embedded Systems &amp; VLSI Design Lab" required>
@@ -1216,7 +1217,7 @@
             <input type="number" id="new-asset-capacity" min="1" max="500" value="35" required>
           </div>
           <div class="input-field-group">
-            <label for="new-asset-baserate">Base Hourly Rate ($)</label>
+            <label for="new-asset-baserate">Base Hourly Rate (BDT)</label>
             <input type="number" id="new-asset-baserate" min="10" max="500" value="85" required>
           </div>
         </div>
@@ -1228,7 +1229,7 @@
 
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
           <button type="button" id="btn-cancel-add-asset" class="btn-action btn-outline-action">Cancel</button>
-          <button type="submit" class="btn-action btn-primary-action" style="background:#047857;">
+          <button type="submit" id="btn-submit-add-asset" class="btn-action btn-primary-action" style="background:#047857;">
             Add to Official Catalog
           </button>
         </div>
@@ -1267,7 +1268,7 @@
 
           <div class="receipt-total-bar">
             <span>Total Invoiced Fee:</span>
-            <span id="rec-total">$0</span>
+            <span id="rec-total">BDT 0</span>
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
