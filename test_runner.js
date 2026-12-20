@@ -1,11 +1,4 @@
-/**
- * CSE327 Software Engineering - Term Project (CFERS)
- * Comprehensive Automated Verification & Test Suite Engine
- * Validates all 4 User Roles (Student, Faculty, Admin, Super Admin) across:
- * - What each role CAN do
- * - What each role CANNOT do
- * - All operational parameters, UI controls, and GoF design pattern boundaries
- */
+// Automated test suite verifying permissions and boundaries for all 4 user roles
 
 (function () {
   const db = window.DatabaseManager.getInstance();
@@ -34,9 +27,7 @@
     testListeners.push(fn);
   }
 
-  // --------------------------------------------------------------------------
-  // ROLE 1: STUDENT FULL TEST SUITE
-  // --------------------------------------------------------------------------
+  // Student test suite
   async function runStudentTest(proxy, scheduler) {
     const role = "STUDENT";
     emitLog("SUITE_START", role, "Initiating Student Capabilities & Boundaries Verification");
@@ -228,9 +219,7 @@
     return results;
   }
 
-  // --------------------------------------------------------------------------
-  // ROLE 2: FACULTY FULL TEST SUITE
-  // --------------------------------------------------------------------------
+  // Faculty test suite
   async function runFacultyTest(proxy, scheduler) {
     const role = "FACULTY";
     emitLog("SUITE_START", role, "Initiating Faculty Capabilities & Boundaries Verification");
@@ -373,9 +362,7 @@
     return results;
   }
 
-  // --------------------------------------------------------------------------
-  // ROLE 3: FACILITY OFFICER (JURISDICTION-SCOPED) FULL TEST SUITE
-  // --------------------------------------------------------------------------
+  // Facility Officer test suite
   async function runAdminTest(proxy, scheduler) {
     const role = "OFFICER";
     emitLog("SUITE_START", role, "Initiating Facility Officer Capabilities & Boundaries Verification");
@@ -584,9 +571,7 @@
     return results;
   }
 
-  // --------------------------------------------------------------------------
-  // ROLE 4: ADMINISTRATOR (ROOT SYSTEM AUTHORITY) FULL TEST SUITE
-  // --------------------------------------------------------------------------
+  // Administrator test suite
   async function runSuperAdminTest(proxy, scheduler) {
     const role = "ADMIN";
     emitLog("SUITE_START", role, "Initiating Administrator Root Capabilities & Boundaries Verification");
@@ -823,11 +808,9 @@
     return results;
   }
 
-  // --------------------------------------------------------------------------
-  // MASTER TEST RUNNER: ALL 4 ROLES
-  // --------------------------------------------------------------------------
+  // Master test runner across all 4 roles
   async function runAllRoleTests(proxy, scheduler) {
-    emitLog("ALL_START", "SYSTEM", "=== EXECUTING COMPLETE 4-ROLE VERIFICATION SUITE (42 ASSERTIONS) ===");
+    emitLog("ALL_START", "SYSTEM", "=== EXECUTING COMPLETE 4-ROLE VERIFICATION SUITE (43 ASSERTIONS) ===");
     const t0 = performance.now();
 
     const studentResults = await runStudentTest(proxy, scheduler);

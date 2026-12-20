@@ -63,6 +63,9 @@
             <button type="button" class="btn-demo-login btn-gate-demo" data-email="officer2@northsouth.edu" data-pass="password123">
               Officer 2 (SEM-201)
             </button>
+            <button type="button" class="btn-demo-login btn-gate-demo" data-email="officer3@northsouth.edu" data-pass="password123">
+              Officer 3 (KIT-301)
+            </button>
           </div>
 
           <div style="font-size: 11px; font-weight: 700; color: #64748b; margin-top: 8px; margin-bottom: 4px;">ADMINISTRATOR:</div>
@@ -130,12 +133,6 @@
             Register &amp; Enter Portal
           </button>
         </form>
-
-        <div style="margin-top: 18px; text-align: center; border-top: 1px solid #f1f5f9; padding-top: 14px;">
-          <a href="test.html" style="font-size: 12px; color: #4f46e5; font-weight: 600; text-decoration: none;">
-            &larr; Role Capabilities Matrix &amp; Automated Verification Engine (test.html)
-          </a>
-        </div>
       </div>
     </div>
   </div>
@@ -249,6 +246,20 @@
         </div>
 
         <div class="top-bar-actions">
+          <div class="notif-wrapper" id="notif-wrapper">
+            <button type="button" id="btn-notifications" class="btn-notif-bell" aria-label="Notifications" aria-expanded="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+              <span>Notifications</span>
+              <span id="notif-unread-badge" class="notif-badge" style="display: none;">0</span>
+            </button>
+            <div id="notification-popover" class="notif-popover" style="display: none;">
+              <div class="notif-popover-header">
+                <strong>Live Notifications</strong>
+                <button type="button" id="btn-mark-all-read" class="btn-notif-clear">Mark all read</button>
+              </div>
+              <div id="notification-list" class="notif-list"></div>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -816,6 +827,7 @@
                       <button type="button" class="btn-filter-pill" data-role="PENDING">Pending Approvals <span id="sadmin-pending-user-count" class="badge-pending-count" style="display:none; background:#f59e0b; color:#fff; border-radius:10px; padding:1px 6px; font-size:10px; margin-left:4px;">0</span></button>
                       <button type="button" class="btn-filter-pill" data-role="STUDENT">Students</button>
                       <button type="button" class="btn-filter-pill" data-role="FACULTY">Faculty</button>
+                      <button type="button" class="btn-filter-pill" data-role="OFFICER">Officers</button>
                       <button type="button" class="btn-filter-pill" data-role="ADMIN">Administrators</button>
                     </div>
                   </div>
@@ -992,7 +1004,8 @@
               <select id="signup-role" required>
                 <option value="STUDENT">Student (Booking &amp; Vouchers)</option>
                 <option value="FACULTY">Faculty Member (Priority Allocation)</option>
-                <option value="ADMIN">Lab Administrator (Full Control)</option>
+                <option value="OFFICER">Facility Officer (Room Approval Desk)</option>
+                <option value="ADMIN">Administrator (Full Control)</option>
               </select>
             </div>
             <div class="input-field-group">
@@ -1022,7 +1035,7 @@
     </div>
   </div>
 
-  <!-- MODAL 2: Reservation Dialog (Decorator Pattern) -->
+  <!-- MODAL 2: Reservation Dialog -->
   <div id="facility-modal" class="modal-backdrop" style="display: none;">
     <div class="modal-dialog">
       <div class="modal-dialog-header">
@@ -1063,7 +1076,7 @@
               <input type="text" id="input-reserve-purpose" placeholder="e.g. CSE327 Software Engineering Presentation" required>
             </div>
 
-            <!-- Optional Amenities (Demonstrating Decorator Pattern) -->
+            <!-- Optional equipment and technical services -->
             <div class="input-field-group">
               <label>Optional Equipment &amp; Technical Services (Add-ons):</label>
               <div class="amenity-checklist grid-2col">
@@ -1181,7 +1194,7 @@
     </div>
   </div>
 
-  <!-- MODAL 3: Admin Add New Facility Modal (Factory Pattern via Proxy) -->
+  <!-- MODAL 3: Admin Add New Facility Modal -->
   <div id="add-asset-modal" class="modal-backdrop" style="display: none;">
     <div class="modal-dialog">
       <div class="modal-dialog-header" style="background:#064e3b;">
@@ -1282,19 +1295,19 @@
 
   
 
-  <!-- Load 6 Core Design Patterns (Modular Architecture) -->
-  <script src="src/patterns/singleton.js?v=22"></script>
-  <script src="src/patterns/factory.js?v=10"></script>
-  <script src="src/patterns/strategy.js?v=10"></script>
-  <script src="src/patterns/observer.js?v=10"></script>
-  <script src="src/patterns/decorator.js?v=10"></script>
-  <script src="src/patterns/proxy.js?v=22"></script>
+  <!-- Core modules -->
+  <script src="src/patterns/singleton.js?v=23"></script>
+  <script src="src/patterns/factory.js?v=11"></script>
+  <script src="src/patterns/strategy.js?v=11"></script>
+  <script src="src/patterns/observer.js?v=11"></script>
+  <script src="src/patterns/decorator.js?v=11"></script>
+  <script src="src/patterns/proxy.js?v=23"></script>
 
-  <!-- Test Engine & Verification Suite -->
-  <script src="src/test_runner.js?v=14"></script>
+  <!-- Automated test runner -->
+  <script src="src/test_runner.js?v=15"></script>
 
-  <!-- Application Controller -->
-  <script src="src/app.js?v=22"></script>
+  <!-- Main application controller -->
+  <script src="src/app.js?v=23"></script>
   <!-- MODAL: Dedicated Super Administrator /sadmin Gateway -->
   <div id="modal-sadmin-login" class="modal-backdrop" style="display: none;">
     <div class="modal-dialog" style="max-width: 440px; border-top: 5px solid #4f46e5;">
@@ -1367,6 +1380,7 @@
               <select id="sadmin-user-role" required>
                 <option value="STUDENT">Student</option>
                 <option value="FACULTY">Faculty</option>
+                <option value="OFFICER">Facility Officer</option>
                 <option value="ADMIN">Administrator</option>
               </select>
             </div>

@@ -1,8 +1,4 @@
-/**
- * CFERS Application Coordinator (app.js)
- * Strict Role-Based Access Control (RBAC), JSON Relational Database Engine,
- * and 6 Gang of Four Design Patterns Implementation.
- */
+// Main application controller handling UI state, role checks, and live notifications
 
 document.addEventListener("DOMContentLoaded", () => {
   function escapeHtml(str) {
@@ -13,6 +9,16 @@ document.addEventListener("DOMContentLoaded", () => {
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#039;');
+  }
+
+  function isRootAdmin(user) {
+    if (!user) return false;
+    return user.role === "SUPER_ADMIN" || (user.role === "ADMIN" && (!user.id || !user.id.startsWith("OFF-")));
+  }
+
+  function isFacilityOfficer(user) {
+    if (!user) return false;
+    return user.role === "OFFICER" || (user.role === "ADMIN" && user.id && user.id.startsWith("OFF-"));
   }
 
   // DOM Elements (declared first)
@@ -109,11 +115,10 @@ document.addEventListener("DOMContentLoaded", () => {
   const telemetryEventList = document.getElementById("telemetry-event-list");
   const btnResetDatabase = document.getElementById("btn-reset-database");
 
-  // 1. Initialize Singleton DatabaseManager
+  // Initialize core services
   const db = window.DatabaseManager.getInstance();
-  recordTelemetry("Singleton", "DatabaseManager connected. Initialized state with JSON relational schema.", "chip-singleton");
+  recordTelemetry("Singleton", "DatabaseManager connected.", "chip-singleton");
 
-  // 2. Initialize Observer Subject and Register Observers
   const subject = new window.BookingSubject();
   const toastObserver = new window.ToastNotificationObserver();
   const auditObserver = new window.AuditLogObserver();
@@ -122,14 +127,12 @@ document.addEventListener("DOMContentLoaded", () => {
   subject.subscribe(auditObserver);
   recordTelemetry("Observer", "BookingSubject initialized with ToastNotificationObserver and AuditLogObserver.", "chip-observer");
 
-  // 3. Initialize Proxy & Real Service
   const realService = new window.RealBookingService(subject);
   const bookingProxy = new window.SecureBookingProxy(realService);
-  recordTelemetry("Proxy", "SecureBookingProxy initialized as gatekeeper for RealBookingService.", "chip-proxy");
+  recordTelemetry("Proxy", "SecureBookingProxy initialized.", "chip-proxy");
 
-  // 4. Initialize Strategy Context
   const scheduler = new window.SchedulerContext(new window.FCFSStrategy());
-  recordTelemetry("Strategy", "SchedulerContext initialized with default First-Come, First-Served policy.", "chip-strategy");
+  recordTelemetry("Strategy", "SchedulerContext initialized with FCFS policy.", "chip-strategy");
 
   // Current User Session State (Strict Zero-Trust Authentication Guard)
   let currentUser = db.getCurrentUser();
@@ -143,6 +146,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let selectedAssetForBooking = null;
   let activeFilter = "ALL";
+  let lastKnownDbUpdate = 0;
+
+  const DEFAULT_CAMPUS_SLOTS = [
+    { value: "08:00 - 10:00 AM", label: "08:00 - 10:00 AM (Morning Session 1)" },
+    { value: "10:00 - 12:00 PM", label: "10:00 - 12:00 PM (Morning Session 2)" },
+    { value: "12:00 - 02:00 PM", label: "12:00 - 02:00 PM (Midday Session)" },
+    { value: "02:00 - 04:00 PM", label: "02:00 - 04:00 PM (Afternoon Session 1)" },
+    { value: "04:00 - 06:00 PM", label: "04:00 - 06:00 PM (Afternoon Session 2)" }
+  ];
 
   // Table Search and Filter States
   let myBookingsSearchQuery = "";
@@ -159,7 +171,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let sadminFacilitiesSearch = "";
   let sadminFacilitiesTypeFilter = "ALL";
 
-  // Bootstrap Application Modules
+  // Bootstrap app modules
   updateUserProfileDisplay();
   setupNavigation();
   setupCatalogControls();
@@ -174,12 +186,11 @@ document.addEventListener("DOMContentLoaded", () => {
   setupSuperAdminConsole();
   setupTestShortcutsModal();
   setupTableSearchAndFilters();
+  setupLiveNotifications();
   checkSadminRoute();
   refreshAllViews();
 
-  // --------------------------------------------------------------------------
-  // Strict Role-Based Access Control (RBAC) & Profile Display
-  // --------------------------------------------------------------------------
+  // Role-based access control and profile display
   function updateUserProfileDisplay() {
     const appLayout = document.querySelector(".app-layout");
     const authGate = document.getElementById("auth-gate-screen");
@@ -383,9 +394,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // --------------------------------------------------------------------------
-  // Tab Navigation
-  // --------------------------------------------------------------------------
+  // Tab navigation
   function setupNavigation() {
     document.querySelectorAll(".nav-item").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -395,9 +404,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // --------------------------------------------------------------------------
-  // Authentication Modal (Sign In / Register / Demo)
-  // --------------------------------------------------------------------------
+  // Authentication modal (Sign In / Register / Demo)
   function setupAuthModal() {
     btnOpenAuthModal.addEventListener("click", () => {
       authModal.style.display = "flex";
@@ -495,6 +502,8 @@ document.addEventListener("DOMContentLoaded", () => {
     btnSignOut.addEventListener("click", () => {
       db.clearCurrentUser();
       currentUser = null;
+      const notifPopover = document.getElementById("notification-popover");
+      if (notifPopover) notifPopover.style.display = "none";
       updateUserProfileDisplay();
       recordTelemetry("Proxy", "User signed out. Session cleared.", "chip-proxy");
       showToast("Signed out successfully.");
@@ -502,9 +511,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // --------------------------------------------------------------------------
-  // Catalog Rendering & Admin Decommission (Factory Pattern + Proxy)
-  // --------------------------------------------------------------------------
+  // Catalog rendering and facility management
   function setupCatalogControls() {
     categoryPills.forEach((pill) => {
       pill.addEventListener("click", () => {
@@ -566,8 +573,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       const assignedAdmin = db.getAssignedAdminForAsset(raw.id);
-      const isAssignedOfficer = currentUser && currentUser.role === "ADMIN" && assignedAdmin && assignedAdmin.id === currentUser.id;
-      const isSuper = currentUser && currentUser.role === "SUPER_ADMIN";
+      const isAssignedOfficer = isFacilityOfficer(currentUser) && assignedAdmin && assignedAdmin.id === currentUser.id;
+      const isSuper = isRootAdmin(currentUser);
       const canManageFacility = isSuper || isAssignedOfficer;
       const isOffline = raw.status === "MAINTENANCE";
 
@@ -722,12 +729,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // --------------------------------------------------------------------------
-  // Admin Add New Facility Modal (Factory Pattern via Proxy)
-  // --------------------------------------------------------------------------
-  // --------------------------------------------------------------------------
-  // Institutional Authentication Gate (Zero Unauthenticated Access)
-  // --------------------------------------------------------------------------
+  // Auth gate screen
   function setupAuthGate() {
     const gateScreen = document.getElementById("auth-gate-screen");
     const gateTabSignin = document.getElementById("gate-tab-signin");
@@ -910,17 +912,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // --------------------------------------------------------------------------
-  // Booking Dialog & Add-ons (Decorator Pattern) + Dynamic Slot Disabling
-  // --------------------------------------------------------------------------
-  const DEFAULT_CAMPUS_SLOTS = [
-    { value: "08:00 - 10:00 AM", label: "08:00 - 10:00 AM (Morning Session 1)" },
-    { value: "10:00 - 12:00 PM", label: "10:00 - 12:00 PM (Morning Session 2)" },
-    { value: "12:00 - 02:00 PM", label: "12:00 - 02:00 PM (Midday Session)" },
-    { value: "02:00 - 04:00 PM", label: "02:00 - 04:00 PM (Afternoon Session 1)" },
-    { value: "04:00 - 06:00 PM", label: "04:00 - 06:00 PM (Afternoon Session 2)" }
-  ];
-
+  // Booking dialog, add-on pricing, and slot availability
   function setupModalDialog() {
     btnModalClose.addEventListener("click", closeBookingDialog);
     btnCancelModal.addEventListener("click", closeBookingDialog);
@@ -1048,9 +1040,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // --------------------------------------------------------------------------
-  // Interactive Lab Workstation Seat Grid Engine
-  // --------------------------------------------------------------------------
+  // Interactive lab workstation seat grid
   function renderLabSeatGrid(asset) {
     const labSeatWrapper = document.getElementById("lab-seat-selection-wrapper");
     const labSeatGrid = document.getElementById("lab-seat-grid");
@@ -1578,16 +1568,13 @@ However, all remaining ${availableCount} available workstations have been select
       recordTelemetry("Proxy", `SecureBookingProxy submitted reservation #${newBooking.id}.`, "chip-proxy");
       closeBookingDialog();
       refreshAllViews();
-      showToast(`Reservation #${newBooking.id} submitted for department approval.`);
     } catch (err) {
       recordTelemetry("Proxy", `Access / Guard violation: ${err.message}`, "chip-proxy");
       alert(err.message);
     }
   }
 
-  // --------------------------------------------------------------------------
-  // Receipt / Voucher Modal
-  // --------------------------------------------------------------------------
+  // Receipt and voucher modal
   function setupReceiptModal() {
     btnCloseReceiptModal.addEventListener("click", () => {
       receiptModal.style.display = "none";
@@ -1656,9 +1643,7 @@ However, all remaining ${availableCount} available workstations have been select
     receiptModal.style.display = "flex";
   }
 
-  // --------------------------------------------------------------------------
-  // Tables: My Bookings, Department Schedule, Approvals
-  // --------------------------------------------------------------------------
+  // Tables and approval queue strategy controls
   function setupStrategyControls() {
     const strategyButtons = document.querySelectorAll(".btn-strategy-option");
     if (strategyButtons && strategyButtons.length > 0) {
@@ -1692,9 +1677,7 @@ However, all remaining ${availableCount} available workstations have been select
     }
   }
 
-  // --------------------------------------------------------------------------
-  // TABLE 1: My Bookings Render Function (with Live Search & Status Filters)
-  // --------------------------------------------------------------------------
+  // My Bookings table rendering
   function renderMyBookings() {
     const allBookings = db.getBookings();
     let bookingsToShow = currentUser
@@ -1743,19 +1726,19 @@ However, all remaining ${availableCount} available workstations have been select
         : ``;
 
       const addonBadges = b.addons && b.addons.length > 0
-        ? b.addons.map((a) => `<span class="addon-chip">${a}</span>`).join(" ")
+        ? b.addons.map((a) => `<span class="addon-chip">${escapeHtml(a)}</span>`).join(" ")
         : `<span style="color:#94a3b8; font-size:11.5px; font-weight:500;">Standard Base</span>`;
 
       tr.innerHTML = `
         <td class="cell-nowrap">
-          <span class="id-badge" style="font-family:'JetBrains Mono',monospace;">#${b.id}</span>
+          <span class="id-badge" style="font-family:'JetBrains Mono',monospace;">#${escapeHtml(b.id)}</span>
         </td>
         <td>
           <div class="facility-cell">
-            <div class="facility-title">${b.assetName}</div>
+            <div class="facility-title">${escapeHtml(b.assetName)}</div>
             <div class="facility-sub">
-              <span>${b.userName}</span>
-              <span class="user-role-badge-pill" style="font-size:9px; padding:1px 5px;">${b.userRole}</span>
+              <span>${escapeHtml(b.userName)}</span>
+              <span class="user-role-badge-pill" style="font-size:9px; padding:1px 5px;">${escapeHtml(b.userRole)}</span>
             </div>
           </div>
         </td>
@@ -1763,26 +1746,26 @@ However, all remaining ${availableCount} available workstations have been select
           <div style="display:flex; flex-direction:column; gap:3px;">
             <span class="date-pill-block">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-              ${b.date}
+              ${escapeHtml(b.date)}
             </span>
             <span class="time-slot-pill">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-              ${b.timeSlot}
+              ${escapeHtml(b.timeSlot)}
             </span>
           </div>
         </td>
         <td>${addonBadges}</td>
         <td class="cell-nowrap">
-          <span style="font-family:'JetBrains Mono',monospace; font-weight:700; color:#0f172a; font-size:13px;">BDT ${b.totalCost}</span>
+          <span style="font-family:'JetBrains Mono',monospace; font-weight:700; color:#0f172a; font-size:13px;">BDT ${Number(b.totalCost) || 0}</span>
         </td>
         <td class="cell-nowrap">
-          <span class="status-pill status-${(b.status || 'PENDING').toLowerCase()}">
-            <span class="status-dot"></span>${b.status || "PENDING"}
+          <span class="status-pill status-${escapeHtml((b.status || 'PENDING').toLowerCase())}">
+            <span class="status-dot"></span>${escapeHtml(b.status || "PENDING")}
           </span>
         </td>
         <td class="cell-nowrap">
           <div style="display:flex; gap:6px;">
-            <button type="button" class="btn-table-action btn-table-view btn-view-receipt" data-id="${b.id}" title="Inspect Official Voucher">
+            <button type="button" class="btn-table-action btn-table-view btn-view-receipt" data-id="${escapeHtml(b.id)}" title="Inspect Official Voucher">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
               <span>Voucher</span>
             </button>
@@ -1799,11 +1782,10 @@ However, all remaining ${availableCount} available workstations have been select
       if (cancelBtn) {
         cancelBtn.addEventListener("click", () => {
           if (confirm(`Are you sure you want to cancel reservation #${b.id}?`)) {
-            db.deleteBooking(b.id);
+            db.cancelBooking(b.id, currentUser);
             subject.notify("BOOKING_CANCELLED", b);
             recordTelemetry("Observer", `Booking #${b.id} cancelled. Observers notified.`, "chip-observer");
             refreshAllViews();
-            showToast(`Booking #${b.id} cancelled successfully.`);
           }
         });
       }
@@ -1812,9 +1794,7 @@ However, all remaining ${availableCount} available workstations have been select
     });
   }
 
-  // --------------------------------------------------------------------------
-  // TABLE 2: Department Master Schedule (with Search & Type Filters)
-  // --------------------------------------------------------------------------
+  // Department master schedule rendering
   function renderDeptSchedule() {
     let allBookings = db.getBookings();
 
@@ -1853,33 +1833,33 @@ However, all remaining ${availableCount} available workstations have been select
 
       tr.innerHTML = `
         <td>
-          <strong style="color:#0f172a; font-size:13px;">${b.assetName}</strong>
+          <strong style="color:#0f172a; font-size:13px;">${escapeHtml(b.assetName)}</strong>
         </td>
         <td class="cell-nowrap">
-          <span class="user-role-badge-pill" style="font-size:10px; background:#f1f5f9; color:#475569; border:1px solid #e2e8f0;">${loc}</span>
+          <span class="user-role-badge-pill" style="font-size:10px; background:#f1f5f9; color:#475569; border:1px solid #e2e8f0;">${escapeHtml(loc)}</span>
         </td>
         <td class="cell-nowrap">
           <span class="date-pill-block">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-            ${b.date}
+            ${escapeHtml(b.date)}
           </span>
         </td>
         <td class="cell-nowrap">
           <span class="time-slot-pill">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-            ${b.timeSlot}
+            ${escapeHtml(b.timeSlot)}
           </span>
         </td>
         <td>
           <div style="display:flex; align-items:center; gap:6px;">
-            <span style="font-weight:600; color:#1e293b; font-size:12.5px;">${b.userName}</span>
-            <span class="user-role-badge-pill" style="font-size:9.5px; padding:1px 5px;">${b.userRole}</span>
+            <span style="font-weight:600; color:#1e293b; font-size:12.5px;">${escapeHtml(b.userName)}</span>
+            <span class="user-role-badge-pill" style="font-size:9.5px; padding:1px 5px;">${escapeHtml(b.userRole)}</span>
           </div>
         </td>
-        <td style="color:#475569; font-size:12px; max-width:240px;">${b.purpose}</td>
+        <td style="color:#475569; font-size:12px; max-width:240px;">${escapeHtml(b.purpose)}</td>
         <td class="cell-nowrap">
-          <span class="status-pill status-${(b.status || 'PENDING').toLowerCase()}">
-            <span class="status-dot"></span>${b.status || "PENDING"}
+          <span class="status-pill status-${escapeHtml((b.status || 'PENDING').toLowerCase())}">
+            <span class="status-dot"></span>${escapeHtml(b.status || "PENDING")}
           </span>
         </td>
       `;
@@ -1887,9 +1867,7 @@ However, all remaining ${availableCount} available workstations have been select
     });
   }
 
-  // --------------------------------------------------------------------------
-  // TABLE 3: Approval Queue (with Search, Status Filters & Segmented Policy)
-  // --------------------------------------------------------------------------
+  // Approval queue rendering
   function renderApprovals() {
     const allBookings = db.getBookings();
     let displayList = approvalsFilterMode === "PENDING"
@@ -1995,32 +1973,32 @@ However, all remaining ${availableCount} available workstations have been select
         </td>
         <td>
           <div class="facility-cell">
-            <strong style="color:#0f172a; font-size:13px;">${res.assetName}</strong>
-            <div class="facility-sub"><span class="id-badge" style="font-family:'JetBrains Mono',monospace;">#${res.id}</span></div>
+            <strong style="color:#0f172a; font-size:13px;">${escapeHtml(res.assetName)}</strong>
+            <div class="facility-sub"><span class="id-badge" style="font-family:'JetBrains Mono',monospace;">#${escapeHtml(res.id)}</span></div>
           </div>
         </td>
         <td>
           <div style="display:flex; align-items:center; gap:6px;">
-            <span style="font-weight:600; color:#1e293b;">${res.userName}</span>
-            <span class="user-role-badge-pill" style="font-size:9.5px; padding:1px 5px;">${res.userRole}</span>
+            <span style="font-weight:600; color:#1e293b;">${escapeHtml(res.userName)}</span>
+            <span class="user-role-badge-pill" style="font-size:9.5px; padding:1px 5px;">${escapeHtml(res.userRole)}</span>
           </div>
         </td>
         <td class="cell-nowrap">
           <div style="display:flex; flex-direction:column; gap:3px;">
             <span class="date-pill-block">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-              ${res.date}
+              ${escapeHtml(res.date)}
             </span>
             <span class="time-slot-pill">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-              ${res.timeSlot}
+              ${escapeHtml(res.timeSlot)}
             </span>
           </div>
         </td>
-        <td style="color:#475569; font-size:12px; max-width:220px;">${res.purpose}</td>
+        <td style="color:#475569; font-size:12px; max-width:220px;">${escapeHtml(res.purpose)}</td>
         <td class="cell-nowrap">
-          <span class="status-pill status-${res.status.toLowerCase()}">
-            <span class="status-dot"></span>${res.status}
+          <span class="status-pill status-${escapeHtml(res.status.toLowerCase())}">
+            <span class="status-dot"></span>${escapeHtml(res.status)}
           </span>
         </td>
         <td class="cell-nowrap">
@@ -2036,7 +2014,6 @@ However, all remaining ${availableCount} available workstations have been select
             try {
               bookingProxy.approveBooking(res.id, currentUser, remarks);
               recordTelemetry("Proxy", `ProtectionProxy granted approval on #${res.id} by ${currentUser.name}.`, "chip-proxy");
-              showToast(`Reservation #${res.id} approved successfully!`);
               refreshAllViews();
             } catch (err) {
               recordTelemetry("Proxy", `BLOCKED approval on #${res.id}: ${err.message}`, "chip-proxy");
@@ -2054,7 +2031,6 @@ However, all remaining ${availableCount} available workstations have been select
             try {
               bookingProxy.rejectBooking(res.id, currentUser, remarks);
               recordTelemetry("Proxy", `ProtectionProxy rejected reservation #${res.id} by ${currentUser.name}.`, "chip-proxy");
-              showToast(`Reservation #${res.id} rejected.`);
               refreshAllViews();
             } catch (err) {
               recordTelemetry("Proxy", `BLOCKED rejection on #${res.id}: ${err.message}`, "chip-proxy");
@@ -2068,9 +2044,7 @@ However, all remaining ${availableCount} available workstations have been select
     });
   }
 
-  // --------------------------------------------------------------------------
-  // TABLE 4: System Audit Trail (with Search, Event Filter & Export)
-  // --------------------------------------------------------------------------
+  // Audit log table rendering
   function renderAuditLogs() {
     let logs = db.getAuditLogs();
 
@@ -2147,9 +2121,7 @@ However, all remaining ${availableCount} available workstations have been select
     });
   }
 
-  // --------------------------------------------------------------------------
-  // Setup Unified Table Search and Filter Event Listeners
-  // --------------------------------------------------------------------------
+  // Search and filter controls for all tables
   function setupTableSearchAndFilters() {
     // 1. My Bookings Search & Filter
     const myBookingsSearchInput = document.getElementById("my-bookings-search");
@@ -2239,8 +2211,8 @@ However, all remaining ${availableCount} available workstations have been select
     if (btnExportAuditJson) {
       btnExportAuditJson.addEventListener("click", () => {
         try {
-          db.downloadTableJSON("audit_logs");
-          showToast("Exported audit_logs.json successfully.");
+          db.downloadTableJSON("auditLogs");
+          showToast("Exported auditLogs.json successfully.");
         } catch (e) {
           alert(e.message);
         }
@@ -2297,9 +2269,7 @@ However, all remaining ${availableCount} available workstations have been select
     }
   }
 
-  // --------------------------------------------------------------------------
-  // JSON Relational Database Engine (RFC 8259)
-  // --------------------------------------------------------------------------
+  // JSON database export and import controls
   function setupDatabaseEngine() {
     btnDownloadTableJson.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -2448,11 +2418,188 @@ However, all remaining ${availableCount} available workstations have been select
     renderDeptSchedule();
     renderApprovals();
     renderAuditLogs();
+    renderNotifications();
+    deliverLiveNotifications();
   }
 
-  // --------------------------------------------------------------------------
-  // Telemetry & Toast Utilities
-  // --------------------------------------------------------------------------
+  // Live notifications (cross-tab sync and instant delivery on login/switch)
+  function getToastedSet() {
+    try {
+      const raw = sessionStorage.getItem("CFERS_TOASTED_NOTIFS");
+      return new Set(raw ? JSON.parse(raw) : []);
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function saveToastedSet(set) {
+    try {
+      sessionStorage.setItem("CFERS_TOASTED_NOTIFS", JSON.stringify(Array.from(set).slice(-120)));
+    } catch (e) {
+      // Ignore storage errors
+    }
+  }
+
+  function showLiveNotificationToast(notif) {
+    const shelf = document.getElementById("toast-shelf");
+    if (!shelf) return;
+
+    const pill = document.createElement("div");
+    const tone = (notif.type || "info").toLowerCase();
+    pill.className = `toast-pill toast-${tone}`;
+
+    const titleEl = document.createElement("strong");
+    titleEl.textContent = notif.title || "Notification";
+    const msgEl = document.createElement("span");
+    msgEl.textContent = notif.message || "";
+    pill.appendChild(titleEl);
+    pill.appendChild(msgEl);
+    shelf.appendChild(pill);
+
+    setTimeout(() => {
+      pill.style.opacity = "0";
+      setTimeout(() => pill.remove(), 350);
+    }, 5200);
+  }
+
+  function deliverLiveNotifications() {
+    if (!currentUser) return;
+    const notifications = db.getNotificationsForUser(currentUser);
+    const toasted = getToastedSet();
+    let changed = false;
+
+    notifications.forEach((n) => {
+      const key = `${currentUser.id}:${n.id}`;
+      if (!n.read && !toasted.has(key)) {
+        showLiveNotificationToast(n);
+        toasted.add(key);
+        changed = true;
+      }
+    });
+
+    if (changed) saveToastedSet(toasted);
+  }
+
+  function renderNotifications() {
+    const badge = document.getElementById("notif-unread-badge");
+    const listEl = document.getElementById("notification-list");
+    if (!badge || !listEl) return;
+
+    if (!currentUser) {
+      badge.style.display = "none";
+      listEl.innerHTML = `<div class="notif-empty">Sign in to view notifications.</div>`;
+      return;
+    }
+
+    const notifications = db.getNotificationsForUser(currentUser);
+    const unreadCount = notifications.filter(n => !n.read).length;
+
+    if (unreadCount > 0) {
+      badge.textContent = String(unreadCount);
+      badge.style.display = "inline-block";
+    } else {
+      badge.style.display = "none";
+    }
+
+    if (notifications.length === 0) {
+      listEl.innerHTML = `<div class="notif-empty">No notifications yet.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = "";
+    notifications.slice(0, 25).forEach((n) => {
+      const item = document.createElement("div");
+      item.className = `notif-item ${n.read ? "" : "is-unread"}`;
+      item.innerHTML = `
+        <div class="notif-item-top">
+          <span class="notif-item-title">${escapeHtml(n.title)}</span>
+          <span class="notif-item-time">${new Date(n.timestamp).toLocaleTimeString()}</span>
+        </div>
+        <div class="notif-item-msg">${escapeHtml(n.message)}</div>
+      `;
+      item.addEventListener("click", () => {
+        db.markNotificationRead(n.id);
+        renderNotifications();
+        const popover = document.getElementById("notification-popover");
+        if (popover) popover.style.display = "none";
+
+        if (n.event === "BOOKING_APPROVED" || n.event === "BOOKING_REJECTED" || (n.event || "").startsWith("FACILITY_")) {
+          switchTab("my-bookings");
+        } else if (n.event === "BOOKING_CREATED" || n.event === "BOOKING_CANCELLED") {
+          const allowed = getAllowedTabsForRole(currentUser.role);
+          if (allowed.includes("approvals")) switchTab("approvals");
+        } else if (n.event === "USER_SIGN_UP") {
+          const allowed = getAllowedTabsForRole(currentUser.role);
+          if (allowed.includes("super-admin")) switchTab("super-admin");
+        }
+      });
+      listEl.appendChild(item);
+    });
+  }
+
+  function setupLiveNotifications() {
+    const btnBell = document.getElementById("btn-notifications");
+    const popover = document.getElementById("notification-popover");
+    const btnMarkAll = document.getElementById("btn-mark-all-read");
+
+    if (btnBell && popover) {
+      btnBell.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const isOpen = popover.style.display === "flex";
+        popover.style.display = isOpen ? "none" : "flex";
+        btnBell.setAttribute("aria-expanded", String(!isOpen));
+        if (!isOpen) renderNotifications();
+      });
+
+      document.addEventListener("click", (e) => {
+        if (popover.style.display === "flex" && !popover.contains(e.target) && !btnBell.contains(e.target)) {
+          popover.style.display = "none";
+          btnBell.setAttribute("aria-expanded", "false");
+        }
+      });
+    }
+
+    if (btnMarkAll) {
+      btnMarkAll.addEventListener("click", () => {
+        db.markAllNotificationsRead(currentUser);
+        renderNotifications();
+      });
+    }
+
+    const syncFromExternalUpdate = () => {
+      if (!currentUser) return;
+      try {
+        const raw = localStorage.getItem("CFERS_DB_STATE");
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.lastUpdatedAt && parsed.lastUpdatedAt !== lastKnownDbUpdate) {
+          lastKnownDbUpdate = parsed.lastUpdatedAt;
+          refreshAllViews();
+        }
+      } catch (e) {
+        // Ignore transient parse errors
+      }
+    };
+
+    try {
+      const initial = JSON.parse(localStorage.getItem("CFERS_DB_STATE") || "{}");
+      lastKnownDbUpdate = initial.lastUpdatedAt || 0;
+    } catch (e) {
+      lastKnownDbUpdate = 0;
+    }
+
+    // Listen for changes from other browser tabs
+    window.addEventListener("storage", (e) => {
+      if (e.key === "CFERS_DB_STATE") {
+        syncFromExternalUpdate();
+      }
+    });
+
+    // Polling fallback so file:// tabs also update automatically
+    setInterval(syncFromExternalUpdate, 1500);
+  }
+
+  // Telemetry and toast helpers
   function setupTelemetryDrawer() {
     if (btnToggleTelemetry && architectureDrawer) {
       btnToggleTelemetry.addEventListener("click", () => {
@@ -2521,11 +2668,8 @@ However, all remaining ${availableCount} available workstations have been select
 
 
 
-  // --------------------------------------------------------------------------
-  // Super Administrator Master Console & /sadmin Gateway
-  // --------------------------------------------------------------------------
+  // Admin console and /sadmin gateway
   function checkSadminRoute() {
-    // 1-Click Role launcher query parameter support
     const params = new URLSearchParams(window.location.search);
     const requestedRole = params.get("role");
     if (requestedRole) {
@@ -2535,16 +2679,16 @@ However, all remaining ${availableCount} available workstations have been select
         db.setCurrentUser(match);
         updateUserProfileDisplay();
         if (match.role === "FACULTY") switchTab("schedule");
-        else if (match.role === "ADMIN") switchTab("approvals");
+        else if (isFacilityOfficer(match)) switchTab("approvals");
         else if (match.role === "STUDENT") switchTab("catalog");
-        else if (match.role === "SUPER_ADMIN") switchTab("super-admin");
+        else if (isRootAdmin(match)) switchTab("super-admin");
       }
     }
 
     const hash = window.location.hash.toLowerCase();
     const isSadmin = hash === "#sadmin" || hash === "#/sadmin" || window.location.search.toLowerCase().includes("sadmin");
     if (isSadmin) {
-      if (currentUser && currentUser.role === "SUPER_ADMIN") {
+      if (isRootAdmin(currentUser)) {
         switchTab("super-admin");
       } else {
         if (modalSadminLogin) modalSadminLogin.style.display = "flex";
@@ -2565,7 +2709,7 @@ However, all remaining ${availableCount} available workstations have been select
       linkSadminPortal.addEventListener("click", (e) => {
         e.preventDefault();
         window.location.hash = "#sadmin";
-        if (currentUser && currentUser.role === "SUPER_ADMIN") {
+        if (isRootAdmin(currentUser)) {
           switchTab("super-admin");
         } else {
           modalSadminLogin.style.display = "flex";
@@ -2582,15 +2726,14 @@ However, all remaining ${availableCount} available workstations have been select
       });
     }
 
-    // Demo Super Admin Login
     if (btnDemoSadminLogin) {
       btnDemoSadminLogin.addEventListener("click", () => {
         try {
-          currentUser = db.authenticateUser("superadmin@northsouth.edu", "sadmin123", true);
+          currentUser = db.authenticateUser("admin@northsouth.edu", "admin123", true);
           updateUserProfileDisplay();
           modalSadminLogin.style.display = "none";
-          recordTelemetry("Proxy", `Super Administrator '${currentUser.name}' authenticated via isolated /sadmin gateway.`, "chip-proxy");
-          showToast(`Super Admin session initialized: ${currentUser.name}`);
+          recordTelemetry("Proxy", `Administrator '${currentUser.name}' authenticated via admin gateway.`, "chip-proxy");
+          showToast(`Admin session initialized: ${currentUser.name}`);
           refreshAllViews();
           switchTab("super-admin");
         } catch (err) {
@@ -2970,12 +3113,12 @@ However, all remaining ${availableCount} available workstations have been select
           const tr = document.createElement("tr");
 
           let jurisdictionDesc = "&mdash;";
-          if (user.role === "ADMIN") {
+          if (isFacilityOfficer(user)) {
             const assignedAsset = db.getAssignedAssetForAdmin(user.id);
             jurisdictionDesc = assignedAsset
-              ? `<span style="color:#059669; font-weight:700; font-size:12px;">Manages: ${assignedAsset.name}</span>`
+              ? `<span style="color:#059669; font-weight:700; font-size:12px;">Manages: ${escapeHtml(assignedAsset.name)}</span>`
               : `<span style="color:#d97706; font-size:12px;">Unassigned Pool</span>`;
-          } else if (user.role === "SUPER_ADMIN") {
+          } else if (isRootAdmin(user)) {
             jurisdictionDesc = `<span style="color:#4f46e5; font-weight:800; font-size:12px;">Root Global Authority</span>`;
           } else {
             jurisdictionDesc = `<span style="color:#64748b; font-size:12px;">Self-Service Portal</span>`;
@@ -3186,9 +3329,7 @@ However, all remaining ${availableCount} available workstations have been select
   }
 
 
-  // --------------------------------------------------------------------------
-  // Automated Test Suite & Capabilities Index Modal
-  // --------------------------------------------------------------------------
+  // Automated test suite modal wiring
   function setupTestShortcutsModal() {
     const modal = document.getElementById("modal-test-index");
     const btnFloating = document.getElementById("btn-floating-test-index");

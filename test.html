@@ -193,7 +193,7 @@
       <div class="doc-header-top">
         <div class="univ-tag">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"></path></svg>
-          North South University • CSE327 Software Engineering
+          North South University &bull; Campus Facility &amp; Equipment Reservation System
         </div>
         <a href="index.html" class="btn-return-app">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
@@ -202,7 +202,7 @@
       </div>
       <h1 class="doc-title">CFERS 4-Role Capabilities Matrix &amp; Automated Verification Suite</h1>
       <p class="doc-subtitle">
-        Exhaustive capabilities, security boundaries, and operational options for <strong>Student</strong>, <strong>Faculty</strong>, <strong>Facility Officer</strong>, and <strong>Administrator</strong>, verified against 6 Gang of Four (GoF) design patterns.
+        Capabilities, security boundaries, and operational options for <strong>Student</strong>, <strong>Faculty</strong>, <strong>Facility Officer</strong>, and <strong>Administrator</strong>.
       </p>
     </header>
 
@@ -212,7 +212,7 @@
         <div>
           <h3 style="display:flex; align-items:center; gap:8px;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-            Interactive In-Browser Test Runner (42 Assertions)
+            Interactive In-Browser Test Runner (43 Assertions)
           </h3>
           <p style="margin:4px 0 0 0; font-size:12px; color:#64748b;">
             Executes full suite of permission tests, security proxies, error traps, and pattern assertions live in this browser instance.
@@ -239,7 +239,7 @@
         <div class="test-progress-bar-bg">
           <div id="doc-test-progress-fill" class="test-progress-bar-fill"></div>
         </div>
-        <div id="doc-test-counter" class="test-progress-counter">0 / 42 Tests Passed (0%)</div>
+        <div id="doc-test-counter" class="test-progress-counter">0 / 43 Tests Passed (0%)</div>
       </div>
 
       <!-- Terminal Output -->
@@ -256,7 +256,7 @@
           </div>
         </div>
         <div id="doc-test-terminal" class="test-terminal-output">
-          <div class="log-info">[READY] CFERS Test Engine initialized. Click 'Run All 4 Role Suites' to execute 42 automated assertions.</div>
+          <div class="log-info">[READY] CFERS Test Engine initialized. Click 'Run All 4 Role Suites' to execute 43 automated assertions.</div>
         </div>
       </div>
     </section>
@@ -299,14 +299,14 @@
         <div class="role-shortcut-card">
           <div>
             <div class="role-shortcut-header">
-              <span class="user-role-badge-pill badge-admin">ADMIN (LAB-101)</span>
-              <span style="font-size:11px; color:#64748b; font-weight:700;">ID: ADM-303</span>
+              <span class="user-role-badge-pill badge-admin">OFFICER (LAB-101)</span>
+              <span style="font-size:11px; color:#64748b; font-weight:700;">ID: OFF-303</span>
             </div>
             <div class="role-shortcut-title">Officer 1</div>
-            <div class="role-shortcut-sub">admin1@northsouth.edu</div>
+            <div class="role-shortcut-sub">officer1@northsouth.edu</div>
           </div>
-          <a href="index.html?role=ADMIN" class="btn-quick-switch-role">
-            Launch as Facility Admin
+          <a href="index.html?role=OFFICER" class="btn-quick-switch-role">
+            Launch as Facility Officer
           </a>
         </div>
 
@@ -318,7 +318,7 @@
               <span style="font-size:11px; color:#64748b; font-weight:700;">ROOT</span>
             </div>
             <div class="role-shortcut-title">Admin 1</div>
-            <div class="role-shortcut-sub">superadmin@northsouth.edu</div>
+            <div class="role-shortcut-sub">admin@northsouth.edu</div>
           </div>
           <a href="index.html#sadmin" class="btn-quick-switch-role" style="background:#4f46e5; color:white; border-color:#4f46e5;">
             Launch via /sadmin
@@ -478,7 +478,7 @@
           <ul class="matrix-list matrix-list-can">
             <li>Browse all campus facilities across engineering, multimedia, and hardware kits.</li>
             <li>Filter catalog by asset category (Labs, Seminars, Hardware) and search by keyword or specs.</li>
-            <li>Apply GoF Decorator add-ons with dynamic price computation (BDT 25 Extended Hours, BDT 50 Priority Setup, BDT 35 Technician, BDT 20 Insurance).</li>
+            <li>Apply equipment add-ons with dynamic price calculation (Projector, UPS, Staff Assistant, Gigabit Network).</li>
             <li>Submit booking requests with purpose, duration, date, and timeslot.</li>
             <li>View personal reservation history with live status badges (PENDING, APPROVED, REJECTED, CANCELLED).</li>
             <li>Cancel personal pending or approved reservations before timeslot begins.</li>
@@ -630,7 +630,7 @@
 
   </div>
 
-  <!-- LOAD APPLICATION DEPENDENCIES FOR LIVE IN-PAGE TESTING -->
+  <!-- Application dependencies for in-page testing -->
   <script src="src/patterns/singleton.js?v=22"></script>
   <script src="src/patterns/factory.js?v=11"></script>
   <script src="src/patterns/strategy.js?v=11"></script>

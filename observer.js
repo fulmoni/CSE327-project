@@ -1,17 +1,9 @@
-/**
- * CSE327 Software Engineering - Observer Pattern (Lecture 8)
- * BookingSubject: Maintains subscriber list and broadcasts state change events
- * to all registered observers (Toast notification, Email simulator, and Audit logger).
- */
+// Event publisher and subscribers for booking and account updates
 
 class BookingSubject {
   #observers = [];
 
-  /**
-   * Subscribe an observer
-   * @param {object} observer Object with an update(event, data) method
-   * @returns {function} Unsubscribe token function
-   */
+  // Register a listener with an update(event, data) method
   subscribe(observer) {
     if (!observer || typeof observer.update !== "function") {
       throw new Error("Observer must implement an update(event, data) function.");
@@ -19,7 +11,6 @@ class BookingSubject {
     if (!this.#observers.includes(observer)) {
       this.#observers.push(observer);
     }
-    // Return unsubscribe callback
     return () => this.unsubscribe(observer);
   }
 
@@ -27,11 +18,7 @@ class BookingSubject {
     this.#observers = this.#observers.filter(obs => obs !== observer);
   }
 
-  /**
-   * Broadcast event to all observers safely
-   * @param {string} event e.g., 'BOOKING_CREATED', 'BOOKING_APPROVED', 'BOOKING_REJECTED'
-   * @param {object} data Context data
-   */
+  // Broadcast an event to all registered observers
   notify(event, data) {
     this.#observers.forEach(observer => {
       try {
@@ -47,52 +34,56 @@ class BookingSubject {
   }
 }
 
-/**
- * Observer 1: Toast Notification Observer (Renders alert banner on DOM)
- */
+// Renders toast banners into the UI toast shelf
 class ToastNotificationObserver {
   update(event, data) {
-    const container = document.getElementById("toast-container");
+    const container = document.getElementById("toast-shelf") || document.getElementById("toast-container");
     if (!container) return;
 
     const toast = document.createElement("div");
-    toast.className = `toast-banner toast-${event.toLowerCase().replace(/_/g, "-")}`;
+    toast.className = `toast-pill toast-${event.toLowerCase().replace(/_/g, "-")}`;
 
     let title = "System Notification";
     let message = "";
 
     if (event === "BOOKING_CREATED") {
       title = "Reservation Submitted";
-      message = `Booking #${data.id} for ${data.assetName} submitted. Status: PENDING`;
+      message = `Booking #${data.id} for ${data.assetName} submitted (PENDING).`;
     } else if (event === "BOOKING_APPROVED") {
       title = "Reservation Approved";
-      message = `Booking #${data.id} has been confirmed by Department Admin.`;
+      message = `Booking #${data.id} for ${data.assetName} was approved.`;
     } else if (event === "BOOKING_REJECTED") {
       title = "Reservation Rejected";
-      message = `Booking #${data.id} could not be approved.`;
+      message = `Booking #${data.id} for ${data.assetName} was rejected.`;
     } else if (event === "BOOKING_CANCELLED") {
       title = "Reservation Cancelled";
       message = `Booking #${data.id} was cancelled and released.`;
+    } else if (event === "USER_APPROVED") {
+      title = "Account Approved";
+      message = `Account for ${data.name} is now active.`;
+    } else if (event === "USER_REJECTED") {
+      title = "Account Rejected";
+      message = `Registration for ${data.name} was rejected.`;
     } else {
       message = `Event: ${event}`;
     }
 
-    toast.innerHTML = `
-      <strong>${title}</strong>
-      <span>${message}</span>
-    `;
+    const strongEl = document.createElement("strong");
+    strongEl.textContent = title;
+    const spanEl = document.createElement("span");
+    spanEl.textContent = message;
+    toast.appendChild(strongEl);
+    toast.appendChild(spanEl);
 
     container.appendChild(toast);
     setTimeout(() => {
       toast.style.opacity = "0";
-      setTimeout(() => toast.remove(), 400);
-    }, 4000);
+      setTimeout(() => toast.remove(), 350);
+    }, 3800);
   }
 }
 
-/**
- * Observer 2: Email Simulation Observer (Logs simulated emails to UI inspection drawer)
- */
+// Logs simulated email dispatches for UI inspection
 class EmailSimulationObserver {
   #sentEmails = [];
 
@@ -118,23 +109,25 @@ North South University`;
 
     this.#sentEmails.unshift(record);
 
-    // Update email drawer count if DOM exists
     const badge = document.getElementById("email-badge");
     if (badge) badge.innerText = String(this.#sentEmails.length);
 
-    // Append to simulated inbox list
     const list = document.getElementById("email-inbox-list");
     if (list) {
       const item = document.createElement("div");
       item.className = "email-item";
       item.innerHTML = `
         <div class="email-header">
-          <span class="email-to">To: ${record.to}</span>
-          <span class="email-time">${record.timestamp}</span>
+          <span class="email-to"></span>
+          <span class="email-time"></span>
         </div>
-        <div class="email-subject">${record.subject}</div>
-        <pre class="email-body">${record.body}</pre>
+        <div class="email-subject"></div>
+        <pre class="email-body"></pre>
       `;
+      item.querySelector(".email-to").textContent = `To: ${record.to}`;
+      item.querySelector(".email-time").textContent = record.timestamp;
+      item.querySelector(".email-subject").textContent = record.subject;
+      item.querySelector(".email-body").textContent = record.body;
       list.prepend(item);
     }
   }
@@ -144,14 +137,13 @@ North South University`;
   }
 }
 
-/**
- * Observer 3: Audit Log Observer (Persists event to DatabaseManager)
- */
+// Persists booking and account transition events into the audit log
 class AuditLogObserver {
   update(event, data) {
     const db = window.DatabaseManager.getInstance();
-    const actor = data.userRole ? `${data.userName} (${data.userRole})` : "System";
-    const details = `Booking #${data.id} [${data.assetName || "Asset"}] transitioned to ${data.status || event}.`;
+    const actor = data.userRole ? `${data.userName} (${data.userRole})` : (data.name ? `${data.name} (${data.role || "USER"})` : "System");
+    const targetLabel = data.assetName || data.email || "Record";
+    const details = `#${data.id} [${targetLabel}] transitioned to ${data.status || event}.`;
     db.logAudit(event, actor, details);
   }
 }
